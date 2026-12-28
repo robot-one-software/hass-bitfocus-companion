@@ -6,7 +6,7 @@ import logging
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -233,6 +233,77 @@ class CompanionConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, user_input),
             errors=errors,
+        )
+
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Point a server that is already set up at a new address (its IP changed, or Companion moved)."""
+        entry = self._get_reconfigure_entry()
+        old_host = str(entry.data[CONF_HOST])
+        # An HTTP host is stored only when it differs from the satellite host, so it would keep
+        # pointing at the old machine; offer it here, and only then.
+        http_override = str(entry.options.get(CONF_HTTP_HOST) or "")
+        http_port = int(entry.options.get(CONF_HTTP_PORT, DEFAULT_HTTP_PORT))
+        errors: dict[str, str] = {}
+        placeholders = {"name": entry.title, "host": old_host, "url": ""}
+        if user_input is not None:
+            host = str(user_input[CONF_HOST]).strip()
+            port = int(user_input[CONF_PORT])
+            http_host = str(user_input.get(CONF_HTTP_HOST, "")).strip()
+            for other in self._async_current_entries(include_ignore=False):
+                if (
+                    other.entry_id != entry.entry_id
+                    and other.data.get(CONF_HOST) == host
+                    and int(other.data.get(CONF_PORT, DEFAULT_PORT)) == port
+                ):
+                    return self.async_abort(reason="already_configured")
+            info: HandshakeInfo | None = None
+            try:
+                info = await async_probe(host, port)
+            except CompanionConnectionError:
+                errors["base"] = "cannot_connect"
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("Unexpected error probing Companion at %s:%s", host, port)
+                errors["base"] = "unknown"
+            if info is not None and http_host and http_host != host:
+                client = CompanionHttpClient(async_get_clientsession(self.hass), http_host, http_port)
+                placeholders["url"] = client.base_url
+                try:
+                    await client.async_probe()
+                except CompanionHttpError:
+                    errors["base"] = "http_unreachable"
+            if info is not None and not errors:
+                options = dict(entry.options)
+                if http_host and http_host != host:
+                    options[CONF_HTTP_HOST] = http_host
+                else:
+                    options.pop(CONF_HTTP_HOST, None)
+                # Reload here rather than through the entry's update listener: an entry that never
+                # got through setup (the usual case after an address change) has no listener yet.
+                runtime = getattr(entry, "runtime_data", None) if entry.state is ConfigEntryState.LOADED else None
+                if runtime is not None:
+                    runtime.suppress_reload = True
+                # The unique id stays as it is: the device is registered under it.
+                changed = self.hass.config_entries.async_update_entry(
+                    entry,
+                    data={**entry.data, CONF_HOST: host, CONF_PORT: port, "companion_version": _short_version(info)},
+                    options=options,
+                )
+                if runtime is not None and not changed:
+                    runtime.suppress_reload = False
+                self.hass.config_entries.async_schedule_reload(entry.entry_id)
+                return self.async_abort(reason="reconfigure_successful")
+        suggested = user_input or {
+            CONF_HOST: old_host,
+            CONF_PORT: entry.data.get(CONF_PORT, DEFAULT_PORT),
+            CONF_HTTP_HOST: http_override,
+        }
+        schema = USER_SCHEMA.extend({vol.Optional(CONF_HTTP_HOST): TextSelector()}) if http_override else USER_SCHEMA
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self.add_suggested_values_to_schema(schema, suggested),
+            errors=errors,
+            description_placeholders=placeholders,
         )
 
 

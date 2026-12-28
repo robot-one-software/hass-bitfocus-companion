@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0
+
+- **Change Companion's address.** If the computer running Companion gets a
+  new IP address (or Companion moves to another machine), open the
+  integration's menu and choose **Reconfigure**, then enter the new address
+  and satellite port. Home Assistant tests the address before saving and
+  reconnects straight away; buttons, variables, their entities and the
+  device stay as they are. If you had set a separate HTTP host, the same
+  screen lets you correct or clear it.
+
 ## 0.7.1
 
 - **Brand icon.** The integration now ships Companion's icon, so it shows

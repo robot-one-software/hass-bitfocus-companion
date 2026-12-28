@@ -13,15 +13,29 @@
       "discovery_confirm": {
         "title": "Companion found",
         "description": "Set up {name} at {host} (Companion {version})?"
+      },
+      "reconfigure": {
+        "title": "Change Companion's address",
+        "description": "{name} is set up at {host}. Enter the address the computer running Companion has now, for example after its IP address changed. Home Assistant tests the address before saving, then reconnects; your buttons, variables and their entities stay as they are.",
+        "data": {
+          "host": "Host or IP address",
+          "port": "Satellite port",
+          "http_host": "HTTP host (optional)"
+        },
+        "data_description": {
+          "http_host": "Only if Companion's web interface answers on a different address from the one above. Leave empty to use the same address."
+        }
       }
     },
     "error": {
       "cannot_connect": "Could not reach Companion's satellite port. Check the address and that Companion is running.",
-      "unknown": "Unexpected error. See the Home Assistant log."
+      "unknown": "Unexpected error. See the Home Assistant log.",
+      "http_unreachable": "Companion answered on its satellite port, but its HTTP API at {url} did not. Correct the HTTP host, or leave it empty to use the same address."
     },
     "abort": {
       "already_configured": "This Companion server is already set up.",
-      "already_in_progress": "This Companion server is already being set up."
+      "already_in_progress": "This Companion server is already being set up.",
+      "reconfigure_successful": "Address updated. Home Assistant is reconnecting to Companion."
     }
   },
   "options": {
@@ -72,7 +86,7 @@
       },
       "http_settings": {
         "title": "Companion HTTP API",
-        "description": "Variables are read over Companion's HTTP API, which runs on the same port as Companion's web interface (8000 by default). Companion listens on localhost only unless you change the interface in the Companion launcher window; choose all interfaces (0.0.0.0) there if you can. Leave the host empty to use {host}, the address the satellite connection uses, or enter the address Companion's web interface listens on. Home Assistant tests the address before saving.",
+        "description": "Variables are read over Companion's HTTP API, which runs on the same port as Companion's web interface (8000 by default). Companion listens on localhost only unless you change the interface in the Companion launcher window; choose all interfaces (0.0.0.0) there if you can. Leave the host empty to use {host}, the address the satellite connection uses, or enter the address Companion's web interface listens on. Home Assistant tests the address before saving. To change the main address Home Assistant connects to, use Reconfigure in the integration's menu instead.",
         "data": {
           "http_host": "HTTP host (optional)",
           "http_port": "HTTP port",

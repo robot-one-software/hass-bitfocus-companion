@@ -272,6 +272,12 @@ by appending the state to the URL, as Home Assistant's own cards do.
   under **Settings → Protocols**.
 - **Entities unavailable**: the server is disconnected or subscriptions are off.
   The **Connected** sensor tells you which.
+- **Companion's IP address changed** (everything unavailable, or the
+  integration says it is retrying setup): open **Settings → Devices &
+  services → Bitfocus Companion**, open the menu (⋮) on the server and choose
+  **Reconfigure**. Enter the new address; Home Assistant tests it, saves it
+  and reconnects. Nothing else changes. Giving the computer a fixed address
+  on your router avoids this next time.
 - **Variable sensors unavailable / "HTTP API is not reachable"**: Companion's
   web interface is bound to localhost or to an address Home Assistant cannot
   reach. Set the launcher to all interfaces, or enter the right host and port
